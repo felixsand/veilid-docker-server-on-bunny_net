@@ -5,7 +5,7 @@ core:
     limit_mb: ${STORAGE_LIMIT_MB}
   network:
     upnp: false
-    detect_address_changes: false
+    detect_address_changes: true
     tls:
       certificate_path: "${TLS_DIR}/fullchain.pem"
       private_key_path: "${TLS_DIR}/privkey.pem"
