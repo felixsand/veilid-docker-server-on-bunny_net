@@ -8,6 +8,10 @@ core:
   network:
     upnp: false
     detect_address_changes: false
+    tls:
+      # Certificate and key written by the certificate step in entrypoint.sh.
+      certificate_path: "/data/tls/fullchain.pem"
+      private_key_path: "/data/tls/privkey.pem"
     protocol:
       udp:
         enabled: ${ENABLE_UDP}
@@ -19,11 +23,14 @@ core:
         listen: true
         listen_address: ":${PORT_WS}"
         path: "ws"
+      wss:
+        listen: true
+        listen_address: ":443"
+        path: "ws"
+        # The port must be explicit. Veilid panics if the URL has none.
+        url: "wss://${DOMAIN}:443/ws"
   protected_store:
     allow_insecure_fallback: ${INSECURE_PROTECTED_STORE}
-  client_api:
-    # Keep the admin API off the network. Never map this port on Bunny.
-    network_enabled: false
 
 logging:
   terminal:
