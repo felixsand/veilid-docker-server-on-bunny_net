@@ -5,6 +5,10 @@
 core:
   storage:
     directory: "/data/veilid"
+    # Explicit budget for Veilid's stores, in MiB. Use most of the 10 GB volume and keep
+    # room for the veilid.log, certificates, and the ACME account. Setting limit_mb
+    # replaces any limit_percent value.
+    limit_mb: 9000
   network:
     upnp: false
     detect_address_changes: false

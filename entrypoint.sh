@@ -76,6 +76,14 @@ issue_and_install() {
     --fullchain-file "$TLS_DIR/fullchain.pem.new" \
     --key-file "$TLS_DIR/privkey.pem.new" || { log "certificate install failed"; return 1; }
 
+  # Veilid needs a PKCS#8 key. acme.sh writes SEC1 ("BEGIN EC PRIVATE KEY"), which fails
+  # with "Couldn't create TLS configuration". Convert every installed key.
+  if ! openssl pkcs8 -topk8 -nocrypt -in "$TLS_DIR/privkey.pem.new" -out "$TLS_DIR/privkey.pem.p8"; then
+    log "private key conversion to PKCS#8 failed"
+    return 1
+  fi
+  mv "$TLS_DIR/privkey.pem.p8" "$TLS_DIR/privkey.pem.new"
+
   if [[ ! -f "$TLS_DIR/fullchain.pem" ]] || ! cmp -s "$TLS_DIR/fullchain.pem.new" "$TLS_DIR/fullchain.pem"; then
     mv "$TLS_DIR/fullchain.pem.new" "$TLS_DIR/fullchain.pem"
     mv "$TLS_DIR/privkey.pem.new" "$TLS_DIR/privkey.pem"
@@ -142,35 +150,3 @@ main() {
   start_http
   render_config
   start_veilid
-
-  cert_loop &
-  CERT_PID=$!
-  log "certificate loop started"
-
-  while true; do
-    sleep 30 &
-    wait $! || true
-
-    if ! kill -0 "$VEILID_PID" 2>/dev/null; then
-      local rc=0
-      wait "$VEILID_PID" || rc=$?
-      log "veilid-server exited with code $rc"
-      exit "$rc"
-    fi
-
-    if ! kill -0 "$HTTP_PID" 2>/dev/null; then
-      log "port 80 listener stopped; restarting"
-      start_http
-    fi
-
-    if [[ -f "$RESTART_FLAG" ]]; then
-      rm -f "$RESTART_FLAG"
-      log "certificate changed; restarting veilid-server to load it"
-      stop_veilid
-      render_config
-      start_veilid
-    fi
-  done
-}
-
-main "$@"
