@@ -25,10 +25,11 @@ core:
         path: "ws"
       wss:
         listen: true
-        listen_address: ":443"
+        listen_address: ":8443"
         path: "ws"
-        # The port must be explicit. Veilid panics if the URL has none.
-        url: "wss://${DOMAIN}:443/ws"
+        # Port 443 is the default for wss, so the url crate drops it and Veilid panics.
+        # Use a non-default port here and in the Anycast mapping.
+        url: "wss://${DOMAIN}:8443/ws"
   protected_store:
     allow_insecure_fallback: ${INSECURE_PROTECTED_STORE}
 
