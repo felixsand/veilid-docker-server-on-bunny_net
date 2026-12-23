@@ -1,0 +1,26 @@
+services:
+  veilid:
+    build: .
+    init: true
+    env_file: .env
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+      ACME_STAGING: ${ACME_STAGING:-true}
+      STORAGE_LIMIT_MB: ${STORAGE_LIMIT_MB:-9000}
+      ENABLE_UDP: ${ENABLE_UDP:-true}
+      VEILID_LOG_LEVEL: ${VEILID_LOG_LEVEL:-info}
+    ports:
+      - "80:80/tcp"
+      - "5150:5150/tcp"
+      - "5150:5150/udp"
+      - "8443:8443/tcp"
+    volumes:
+      - veilid-data:/data
+    restart: unless-stopped
+    # Docker Compose limits only; Magic Containers may not honor these settings.
+    cpus: "1.0"
+    mem_limit: 512m
+    pids_limit: 256
+volumes:
+  veilid-data:

@@ -1,42 +1,32 @@
-# Veilid server configuration template.
-# Rendered by entrypoint.sh with envsubst, which only replaces the variables listed there.
-# Key names follow Veilid 0.6.0. Check them against your build with:
-#   veilid-server --config-file <file> --dump-config
+# Configuration for Veilid 0.6.0. Rendered by entrypoint.sh.
 core:
   storage:
     directory: "/data/veilid"
-    # Explicit budget for Veilid's stores, in MiB. Use most of the 10 GB volume and keep
-    # room for the veilid.log, certificates, and the ACME account. Setting limit_mb
-    # replaces any limit_percent value.
-    limit_mb: 9000
+    limit_mb: ${STORAGE_LIMIT_MB}
   network:
     upnp: false
     detect_address_changes: false
     tls:
-      # Certificate and key written by the certificate step in entrypoint.sh.
-      certificate_path: "/data/tls/fullchain.pem"
-      private_key_path: "/data/tls/privkey.pem"
+      certificate_path: "${TLS_DIR}/fullchain.pem"
+      private_key_path: "${TLS_DIR}/privkey.pem"
     protocol:
       udp:
         enabled: ${ENABLE_UDP}
-        listen_address: ":${PORT_PEER}"
+        listen_address: ":5150"
       tcp:
         listen: true
-        listen_address: ":${PORT_PEER}"
+        listen_address: ":5150"
       ws:
         listen: true
-        listen_address: ":${PORT_WS}"
+        listen_address: ":5150"
         path: "ws"
       wss:
         listen: true
         listen_address: ":8443"
         path: "ws"
-        # Port 443 is the default for wss, so the url crate drops it and Veilid panics.
-        # Use a non-default port here and in the Anycast mapping.
         url: "wss://${DOMAIN}:8443/ws"
   protected_store:
-    allow_insecure_fallback: ${INSECURE_PROTECTED_STORE}
-
+    allow_insecure_fallback: false
 logging:
   terminal:
     enabled: true
