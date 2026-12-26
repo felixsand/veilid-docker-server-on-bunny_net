@@ -131,7 +131,6 @@ APP_JSON="$(jq -nc \
       }],
       probes:{
         startup:{tcpSocket:{request:{portNumber:8080}},periodSeconds:10,failureThreshold:120},
-        readiness:{httpGet:{request:{path:"/readyz",portNumber:8080}},periodSeconds:10,timeoutSeconds:5,failureThreshold:3},
         readiness:{httpGet:{request:{path:"/healthz",portNumber:8080}},periodSeconds:10,timeoutSeconds:5,failureThreshold:3},
         liveness:{tcpSocket:{request:{portNumber:8080}},periodSeconds:30,timeoutSeconds:5,failureThreshold:3}
       }
@@ -155,6 +154,25 @@ curl -fsS -H "AccessKey: ${BUNNY_API_KEY}" \
 
 Create a DNS A record for `DOMAIN` with the returned IPv4 address. If the endpoint is not listed yet, wait for the deployment and query again. Then follow [Switch from staging to production](#switch-from-staging-to-production). The API schema and platform UI can change; confirm the returned image, selected region, endpoint, and 10 GB volume before exposing the service.
 
+## Restart the app via the Bunny API
+
+Use this when you want to restart the running app without changing its configuration. Bunny's [Restart Application API](https://bunny.net/docs/api-reference/magic-containers/applications/restart-application) triggers a restart of **all pods** for the app and requires an API key with the `MagicContainers.Update` permission. Expect a brief interruption while the pod is recreated; the persistent `/data` volume should remain attached.
+
+This is different from `POST /apps/${APP_ID}/deploy`, which applies a changed app configuration. A restart does not fix incorrect DNS, port mappings, readiness settings, or an inaccessible ACME challenge. For initial certificate issuance, keep Bunny readiness on HTTP GET `/healthz` at container port 8080; use `/readyz` only to verify full readiness after the certificate is installed and Veilid has started.
+
+The following uses `BUNNY_API_KEY`, `API`, and `APP_ID` from the API recipe above:
+
+```sh
+: "${BUNNY_API_KEY:?Set BUNNY_API_KEY first}"
+: "${APP_ID:?Set APP_ID first}"
+API="${API:-https://api.bunny.net/mc}"
+
+curl -fsS -X POST "${API}/apps/${APP_ID}/restart" \
+  -H "AccessKey: ${BUNNY_API_KEY}"
+```
+
+A successful response means Bunny accepted the restart request. Follow the app's system/application logs and confirm `/healthz` is responding while the certificate worker runs; after issuance, `/readyz` should report full readiness.
+
 ## Switch from staging to production
 
 Do this only after the staging deployment is healthy and the public hostname resolves to the Anycast IPv4 address. A staging certificate is intentionally not trusted by normal clients. The production certificate is requested automatically after `ACME_STAGING` is changed to `false`. Staging and production ACME accounts and certificates use separate directories, so they do not overwrite each other. Keep the existing `/data` volume attached throughout the change; it also holds the Veilid node identity.
@@ -164,7 +182,7 @@ Do this only after the staging deployment is healthy and the public hostname res
 1. Open the app and edit the container environment variables.
 2. Change only `ACME_STAGING` from `true` to `false`; preserve `DOMAIN`, `ACME_EMAIL`, and any custom values.
 3. Save/redeploy the container and confirm the same persistent volume remains mounted at `/data`.
-4. Wait for the production certificate request to succeed and for the readiness probe to pass. Check logs for certificate installation and `Starting veilid-server`.
+4. Wait for the production certificate request to succeed; then confirm `/readyz` returns `ready` and logs show certificate installation and `Starting veilid-server`. Keep Bunny's routing readiness probe on `/healthz`; it is intentionally independent of certificate state. The container can get stuck on this step (for example due to DNS updates not being propagated): If that happens, restart the container and check that `/readyz` returns `ready`. 
 5. Verify the production TLS certificate using the check below.
 
 ### Through the Bunny API
