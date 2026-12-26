@@ -15,9 +15,13 @@ RUN set -eux; \
     curl -fsSL "https://packages.veilid.net/apt/pool/stable/main/veilid-server-${VEILID_VERSION}_amd64.deb" \
       -o /tmp/veilid-server.deb; \
     echo "3070643902de2002918be5f33a0837468a7064d5fdee9bbd0b78f1a70044c8af  /tmp/veilid-server.deb" | sha256sum -c -; \
-    apt-get install -y --no-install-recommends /tmp/veilid-server.deb; \
+    curl -fsSL "https://packages.veilid.net/apt/pool/stable/main/veilid-cli-${VEILID_VERSION}_amd64.deb" \
+      -o /tmp/veilid-cli.deb; \
+    echo "7af352bcfb632829b35a49462394fc088711cdd22bb63245d6c0a7d550e4c92d  /tmp/veilid-cli.deb" | sha256sum -c -; \
+    apt-get install -y --no-install-recommends /tmp/veilid-server.deb /tmp/veilid-cli.deb; \
+    command -v veilid-cli; \
     apt-get purge -y --auto-remove curl; \
-    rm -f /tmp/veilid-server.deb; \
+    rm -f /tmp/veilid-server.deb /tmp/veilid-cli.deb; \
     rm -rf /var/lib/apt/lists/*; \
     mkdir -p /data; \
     chown veilid:veilid /data
