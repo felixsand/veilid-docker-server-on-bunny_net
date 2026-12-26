@@ -10,7 +10,7 @@ Choose a deployment region close to you or your expected users when your provide
 
 ## Status and scope
 
-The image targets `linux/amd64`. The maintainer has pushed `ghcr.io/felixsand/veilid-server:1.0.0` to GHCR; public access. The local test suite covers shell behavior with mocked processes, not the actual Veilid binary, live ACME, provider networking, TLS renewal, or production traffic. The GitHub Actions workflow runs tests and an AMD64 build, and the GHCR workflow publishes on `v*` release tags.
+The image targets `linux/amd64`. The maintainer has pushed `ghcr.io/felixsand/veilid-server:1.0.1` to GHCR; public access. The local test suite covers shell behavior with mocked processes, not the actual Veilid binary, live ACME, provider networking, TLS renewal, or production traffic. The GitHub Actions workflow runs tests and an AMD64 build, and the GHCR workflow publishes on `v*` release tags.
 
 Before producing a production release, verify that the pinned Veilid 0.6.0 packages are available and authenticate their checksums. The package pins came from the supplied project and were not independently verified here.
 
@@ -45,7 +45,7 @@ For a worked provider-specific example, see the [Bunny.net Magic Containers depl
 
 ## Build and publish to GHCR
 
-The example image reference is the Public `ghcr.io/felixsand/veilid-server:1.0.0`.
+The example image reference is the Public `ghcr.io/felixsand/veilid-server:1.0.1`.
 
 The included GitHub Actions release workflow tests the project and builds/publishes when a `v*` tag is pushed. It publishes the version with and without the leading `v` (for example `v1.0.1` and `1.0.1`).
 
