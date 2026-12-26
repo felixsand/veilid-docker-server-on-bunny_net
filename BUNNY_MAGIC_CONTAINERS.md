@@ -26,7 +26,7 @@ For this API recipe, the example image is `ghcr.io/felixsand/veilid-server:1.0.0
    | 5150 | 5150 | TCP and UDP | Veilid peer traffic |
    | 8443 | 8443 | TCP | Veilid WSS |
 
-5. Configure a startup probe as TCP port 8080, a liveness probe as TCP port 8080, and a readiness probe as HTTP GET `/readyz` on port 8080. `/healthz` only checks the HTTP process. `/readyz` returns success once a matching TLS certificate has been installed and the Veilid server process has been started.
+5. Configure a startup probe as TCP port 8080, a liveness probe as TCP port 8080, and the readiness probe as HTTP GET `/healthz` on port 8080. **Do not use `/readyz` for Bunny readiness during first boot.** `/healthz` returns success as soon as the HTTP challenge/health listener is running and does not depend on a certificate. This lets HTTP-01 traffic reach the pod so Certbot can obtain the first certificate. `/readyz` intentionally returns 503 until a matching certificate is installed and the Veilid server has started; use it to verify full service readiness after bootstrap, not as the traffic-routing gate.
 6. After the Anycast endpoint is created, find its public IPv4 address. At your DNS provider, create an **A** record for `DOMAIN` pointing to that address. Do not proxy it through an HTTP-only CDN. Remove any stale AAAA record unless you have separately verified IPv6 reachability. DNS changes may take time to propagate.
 7. Wait for DNS to resolve publicly and check the container logs. The certificate worker retries failures, so allow it time to issue the staging certificate. Verify `/healthz`, `/readyz`, and the WSS service.
 8. After staging is healthy, follow [Switch from staging to production](#switch-from-staging-to-production). Keep the same `/data` volume.
@@ -132,6 +132,7 @@ APP_JSON="$(jq -nc \
       probes:{
         startup:{tcpSocket:{request:{portNumber:8080}},periodSeconds:10,failureThreshold:120},
         readiness:{httpGet:{request:{path:"/readyz",portNumber:8080}},periodSeconds:10,timeoutSeconds:5,failureThreshold:3},
+        readiness:{httpGet:{request:{path:"/healthz",portNumber:8080}},periodSeconds:10,timeoutSeconds:5,failureThreshold:3},
         liveness:{tcpSocket:{request:{portNumber:8080}},periodSeconds:30,timeoutSeconds:5,failureThreshold:3}
       }
     }]
