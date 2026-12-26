@@ -144,12 +144,12 @@ APP_ID="$(jq -er '.id' <<<"${APP_RESULT}")"
 printf 'Created app id: %s\n' "${APP_ID}"
 ```
 
-Read the Anycast address after the app has been created:
+The endpoint response may show `publicIpAddresses: null`; in the API output you provided, the usable endpoint value is in `publicHost` with the exposed port appended (for example, `192.119.172.69:80`). Extract the IPv4 part after the app has been created:
 
 ```sh
 curl -fsS -H "AccessKey: ${BUNNY_API_KEY}" \
   "${API}/apps/${APP_ID}/endpoints" \
-  | jq -r '.items[] | select(.displayName == "veilid-anycast") | .publicIpAddresses[]?.address'
+  | jq -r '.items[] | select(.displayName == "veilid-anycast") | .publicHost | split(":")[0]'
 ```
 
 Create a DNS A record for `DOMAIN` with the returned IPv4 address. If the endpoint is not listed yet, wait for the deployment and query again. Then follow [Switch from staging to production](#switch-from-staging-to-production). The API schema and platform UI can change; confirm the returned image, selected region, endpoint, and 10 GB volume before exposing the service.
@@ -171,7 +171,6 @@ Do this only after the staging deployment is healthy and the public hostname res
 The environment update endpoint takes a JSON object mapping variable names to string values. **It replaces the complete environment-variable set**, so include every variable you want to retain. The example below keeps the defaults used in the API recipe above.
 
 ```sh
-# Requires API, BUNNY_API_KEY, APP_ID, DOMAIN, and ACME_EMAIL from the API recipe.
 APP_JSON="$(curl -fsS -H "AccessKey: ${BUNNY_API_KEY}" "${API}/apps/${APP_ID}")"
 CONTAINER_ID="$(jq -er '.containerTemplates[] | select(.name == "veilid") | .id' <<<"${APP_JSON}")"
 
@@ -183,7 +182,6 @@ curl -fsS -X PUT "${API}/apps/${APP_ID}/containers/${CONTAINER_ID}/env" \
   -H "AccessKey: ${BUNNY_API_KEY}" -H 'Content-Type: application/json' \
   --data-binary "${ENV_JSON}"
 
-# Apply the updated configuration. Keep the same /data volume attached.
 curl -fsS -X POST "${API}/apps/${APP_ID}/deploy" \
   -H "AccessKey: ${BUNNY_API_KEY}"
 ```
