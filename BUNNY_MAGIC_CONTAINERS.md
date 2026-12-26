@@ -47,27 +47,36 @@ The CLI opens an interactive view of the local node, including its attachment an
 
 ## Bunny Magic Containers API recipe
 
-The API base URL is `https://api.bunny.net/mc`; authentication uses the `AccessKey` header. The example uses `curl` and `jq` and creates one app, one container, one selected region, one Anycast endpoint, and one 10 GB volume. Frankfurt is the sample region only. Set `REGION_NAME` to a region closer to you or your expected users. Treat the API key as a secret and do not put it in source control or shell history.
+The API base URL is `https://api.bunny.net/mc`; authentication uses the `AccessKey` header. The API returns short region IDs/names such as `DE` and `DK`, not city labels such as `Frankfurt` or `Copenhagen`. The default page size is 20; this recipe requests up to 1000 regions and prints each returned ID. Choose the ID for your preferred region from the live response. The example response you supplied includes `DE`; use it only if that is the region you want. The API response does not itself identify `DE` as the city of Frankfurt, so confirm the exact location in Bunny's dashboard if city-level placement matters. Treat the API key as a secret and do not put it in source control or shell history.
 
-Set variables in your shell. Change the sample domain and email; set `REGION_NAME` to your chosen Bunny region. This recipe expects the example GHCR package to be public or otherwise accessible to Bunny.
+Set variables in your shell. Change the sample domain and email. This recipe expects the example GHCR package to be public or otherwise accessible to Bunny.
 
 ```sh
 export BUNNY_API_KEY='YOUR_BUNNY_API_KEY'
 export DOMAIN='veilid.example.com'
 export ACME_EMAIL='admin@example.com'
-export IMAGE_OWNER='felixsand'  # change if using your own GHCR namespace
+export IMAGE_OWNER='felixsand'
 export IMAGE_TAG='1.0.0'
 export IMAGE_REF="ghcr.io/${IMAGE_OWNER}/veilid-server:${IMAGE_TAG}"
-export REGION_NAME='Frankfurt'  # example only; choose a region close to you/users
 API='https://api.bunny.net/mc'
 ```
 
-Find the current region ID by name rather than hard-coding it. The default below is Frankfurt only as an example; change `REGION_NAME` to your selected region:
+List regions with a larger page size (the default is 20 and the maximum is 1000):
 
 ```sh
-REGIONS="$(curl -fsS -H "AccessKey: ${BUNNY_API_KEY}" "${API}/regions")"
-REGION_ID="$(jq -er --arg name "${REGION_NAME}" '.items[] | select(.name == $name) | .id' <<<"${REGIONS}")"
-printf '%s region id: %s\n' "${REGION_NAME}" "${REGION_ID}"
+REGIONS="$(curl -fsS -G "${API}/regions" -H "AccessKey: ${BUNNY_API_KEY}" --data-urlencode 'limit=1000')"
+jq -r '.items[] | [.id,.name,.group,(.hasAnycastSupport|tostring),(.hasCapacity|tostring)] | @tsv' <<<"${REGIONS}"
+echo "Returned $(jq '.items | length' <<<"${REGIONS}") of $(jq -r '.meta.totalItems' <<<"${REGIONS}") region records."
+```
+
+Choose the `id` value for the region you want from that output. For example, the response you supplied contains `DE`; set that code only if it matches your intended location. The API response has a `cursor` when another page is available. If it is non-empty, pass its value as the `nextCursor` query parameter to retrieve the next page. The response you supplied reports 42 total regions, so `limit=1000` should list them in one page.
+
+```sh
+export REGION_ID='DE'  # example only; replace with the ID you selected
+if ! jq -e --arg id "${REGION_ID}" '.items[] | select(.id == $id)' <<<"${REGIONS}" >/dev/null; then
+  echo "REGION_ID=${REGION_ID} was not in this response; check the ID or retrieve the next page." >&2
+  exit 1
+fi
 ```
 
 Resolve the public GitHub Container Registry image reference. For this API, the public GitHub registry selector is `github`:
@@ -200,5 +209,6 @@ Look for `Verify return code: 0`. If certificate issuance fails, check that TCP 
 ## References
 
 - Bunny Magic Containers deploy and API docs: https://bunny.net/docs/magic-containers/deploy and https://bunny.net/docs/api-reference/magic-containers/overview
+- Bunny Magic Containers [List Regions API](https://bunny.net/docs/api-reference/magic-containers/regions/list-regions) documents the `limit` and `nextCursor` query parameters.
 - Bunny regions, endpoints, volumes, health checks, console, and limits: https://bunny.net/docs/magic-containers/regions, https://bunny.net/docs/magic-containers/endpoints, https://bunny.net/docs/magic-containers/persistent-volumes, https://bunny.net/docs/magic-containers/health-checks, https://bunny.net/docs/magic-containers/console, https://bunny.net/docs/magic-containers/limits
 - Veilid CLI usage: https://veilid.gitlab.io/developer-book/admin/cli.html
