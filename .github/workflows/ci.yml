@@ -11,13 +11,21 @@ jobs:
   test-and-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
       - name: Shell syntax
         run: bash -n entrypoint.sh http-handler.sh
+
       - name: Unit tests
         run: python3 -m unittest discover -s tests -v
+
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
+
       - name: Build AMD64 image without publishing
         uses: docker/build-push-action@v6
         with:
@@ -27,3 +35,4 @@ jobs:
           tags: veilid-server:test
           provenance: true
           sbom: true
+
