@@ -1,6 +1,9 @@
 services:
   veilid:
-    build: .
+    build:
+      context: .
+      platforms:
+        - linux/amd64
     init: true
     env_file: .env
     environment:
@@ -10,17 +13,21 @@ services:
       STORAGE_LIMIT_MB: ${STORAGE_LIMIT_MB:-9000}
       ENABLE_UDP: ${ENABLE_UDP:-true}
       VEILID_LOG_LEVEL: ${VEILID_LOG_LEVEL:-info}
+      RENEW_CHECK_SECONDS: ${RENEW_CHECK_SECONDS:-43200}
+      CERT_RETRY_SECONDS: ${CERT_RETRY_SECONDS:-300}
     ports:
-      - "80:80/tcp"
+      - "80:8080/tcp"
       - "5150:5150/tcp"
       - "5150:5150/udp"
       - "8443:8443/tcp"
     volumes:
       - veilid-data:/data
     restart: unless-stopped
-    # Docker Compose limits only; Magic Containers may not honor these settings.
-    cpus: "1.0"
-    mem_limit: 512m
-    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20m
+      retries: 3
 volumes:
   veilid-data:

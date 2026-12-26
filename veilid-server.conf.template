@@ -1,4 +1,4 @@
-# Configuration for Veilid 0.6.0. Rendered by entrypoint.sh.
+# Rendered by entrypoint.sh. Keep persistent Veilid state under /data/veilid.
 core:
   storage:
     directory: "/data/veilid"
@@ -26,7 +26,11 @@ core:
         path: "ws"
         url: "wss://${DOMAIN}:8443/ws"
   protected_store:
-    allow_insecure_fallback: false
+    # Headless-container default. Veilid stores its protected-store key on disk;
+    # protect the persistent volume and backups. See SECURITY.md.
+    allow_insecure_fallback: true
+    always_use_insecure_storage: true
+    directory: "/data/veilid/protected_store"
 logging:
   terminal:
     enabled: true
